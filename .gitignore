@@ -1,0 +1,15 @@
+/build/
+/dist/
+/release/
+/StepViewer-*.zip
+/StepViewer-*.csv
+*.step
+*.stp
+*.glb
+*.exe
+*.dll
+*.pdb
+*.obj
+*.bin
+/loader/target/
+/.vs/

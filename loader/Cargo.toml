@@ -1,0 +1,14 @@
+[package]
+name = "solidcore-loader"
+version = "0.1.4"
+edition = "2024"
+
+[dependencies]
+solidcraft-kernel-solidcore = { path = "../crates/kernel-solidcore" }
+solidcore-step = { workspace = true }
+solidcore = { workspace = true }
+solidcore-record = { workspace = true }
+solidcore-convert = { workspace = true }
+solidcore-tess = { workspace = true }
+solidcore-nurbs = { workspace = true }
+rayon = { workspace = true }
