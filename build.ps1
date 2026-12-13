@@ -26,9 +26,9 @@ set "PATH=$installer;%PATH%"
 call "$tools" > nul
 if errorlevel 1 exit /b 1
 cd /d "$intermediate"
-rc /nologo /I . /fo app.res "$PSScriptRoot\src\app.rc"
+rc /nologo /I . /I "$PSScriptRoot\src" /fo app.res "$PSScriptRoot\src\app.rc"
 if errorlevel 1 exit /b 1
-cl /nologo /std:c++20 /EHsc /O2 /MT /utf-8 /I. /DUNICODE /D_UNICODE /DNOMINMAX /DWIN32_LEAN_AND_MEAN "$PSScriptRoot\src\main.cpp" "$PSScriptRoot\src\load.cpp" "$PSScriptRoot\src\render.cpp" app.res /Fe:"$dist\StepViewer.exe" /link /SUBSYSTEM:WINDOWS user32.lib gdi32.lib shell32.lib opengl32.lib bcrypt.lib
+cl /nologo /std:c++20 /EHsc /O2 /MT /utf-8 /I. /DUNICODE /D_UNICODE /DNOMINMAX /DWIN32_LEAN_AND_MEAN "$PSScriptRoot\src\main.cpp" "$PSScriptRoot\src\load.cpp" "$PSScriptRoot\src\render.cpp" app.res /Fe:"$dist\StepViewer.exe" /link /SUBSYSTEM:WINDOWS /MANIFEST:EMBED user32.lib gdi32.lib shell32.lib opengl32.lib bcrypt.lib
 exit /b %errorlevel%
 "@ | Set-Content -LiteralPath $batch -Encoding ascii
 & $batch

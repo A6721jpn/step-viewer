@@ -13,3 +13,8 @@
 *.bin
 /loader/target/
 /.vs/
+*.msix
+*.msixupload
+*.pfx
+*.p12
+*.cer

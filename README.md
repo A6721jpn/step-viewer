@@ -2,9 +2,15 @@
 
 Windows x64 用の STEP ビュワーです。部品やアセンブリの STEP ファイルをローカルで開き、回転、移動、拡大縮小できます。編集や保存の機能はありません。
 
-[Windows 版をダウンロード](https://github.com/A6721jpn/step-viewer/releases/latest) · [操作の設定](Settings.md) · [ビルドと配布](BUILD.md)
+[公開済みの V0.1](https://github.com/A6721jpn/step-viewer/releases/tag/V0.1) · [操作の設定](Settings.md) · [ビルドと配布](BUILD.md)
 
-## インストール
+## Microsoft Store 版
+
+Microsoft Store 向けの MSIX を準備中です。ストアではまだ公開していません。GitHub Actions の Preview は開発時の検証用です。
+
+MSIX 版では **Info → Settings.md をメモ帳で編集** から操作設定を変更できます。初回に従来のインストール版の標準フォルダーに設定があれば引き継ぎます。履歴、表示用キャッシュ、設定はユーザーごとの LocalState に保存します。
+
+## 公開済みの V0.1 をインストール
 
 [最新版の Assets](https://github.com/A6721jpn/step-viewer/releases/latest) で、次のどちらかを選びます。
 
@@ -29,7 +35,7 @@ Windows x64 用の STEP ビュワーです。部品やアセンブリの STEP �
 
 - 1 ファイルの上限は 512 MiB です。形状や出力元によっては、一部の面を正しく表示できないことがあります。
 - 表示用に近似した形状を使います。寸法や公差の確認には元の CAD を使用してください。
-- 最近開いたファイルのパスを最大 10 件と、直近のモデルの表示用キャッシュを `%LOCALAPPDATA%\StepViewer` に保存します。アンインストール後もこのフォルダーと設定ファイルは残ります。
+- 最近開いたファイルのパスを最大 10 件と、直近のモデルの表示用キャッシュを保存します。従来版の保存先は `%LOCALAPPDATA%\StepViewer` です。従来版をアンインストールしてもこのフォルダーと設定ファイルは残ります。
 
 ## 利用しているソフトウェア
 

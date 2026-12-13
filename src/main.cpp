@@ -1,5 +1,7 @@
 #include "viewer.h"
 #include "StepViewerVersion.h"
+#include <appmodel.h>
+#include <commctrl.h>
 #include <shellapi.h>
 #include <windowsx.h>
 #include <algorithm>
@@ -10,6 +12,9 @@
 #include <memory>
 #include <optional>
 #include <thread>
+
+#pragma comment(lib, "comctl32.lib")
+#pragma comment(linker, "/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
 namespace {
 constexpr UINT Done = WM_APP + 1, PrepareRender = WM_APP + 2;
@@ -29,11 +34,17 @@ fs::path executableDirectory() {
     return fs::path(name).parent_path();
 }
 
-fs::path stateDirectory() {
+fs::path localAppData() {
     wchar_t location[32768]{};
     const auto n = GetEnvironmentVariableW(L"LOCALAPPDATA", location, static_cast<DWORD>(std::size(location)));
-    return n && n < std::size(location) ? fs::path(location) / L"StepViewer"
-                                        : fs::temp_directory_path() / L"StepViewer";
+    return n && n < std::size(location) ? fs::path(location) : fs::temp_directory_path();
+}
+
+std::wstring packageFamily() {
+    wchar_t family[PACKAGE_FAMILY_NAME_MAX_LENGTH + 1]{};
+    UINT32 length = static_cast<UINT32>(std::size(family));
+    if (GetCurrentPackageFamilyName(&length, family) != ERROR_SUCCESS) return {};
+    return family;
 }
 
 Settings readSettings(const fs::path& file) {
@@ -89,7 +100,11 @@ struct App {
     HWND window = nullptr;
     HMENU menu = nullptr, recentMenu = nullptr;
     const fs::path package = executableDirectory();
-    const fs::path state = stateDirectory();
+    const fs::path local = localAppData();
+    const std::wstring family = packageFamily();
+    const fs::path state = family.empty() ? local / L"StepViewer"
+                                          : local / L"Packages" / family / L"LocalState";
+    const fs::path settingsFile = (family.empty() ? package : state) / L"Settings.md";
     std::vector<fs::path> recents;
     Settings settings;
     View view;
@@ -106,7 +121,12 @@ struct App {
     void start() {
         std::error_code ignored;
         fs::create_directories(state, ignored);
-        settings = readSettings(package / L"Settings.md");
+        if (!family.empty() && !fs::exists(settingsFile, ignored)) {
+            const auto previous = local / L"Programs" / L"StepViewer" / L"Settings.md";
+            if (!fs::copy_file(previous, settingsFile, fs::copy_options::skip_existing, ignored))
+                fs::copy_file(package / L"Settings.md", settingsFile, fs::copy_options::skip_existing, ignored);
+        }
+        settings = readSettings(settingsFile);
         std::ifstream history(state / L"recent.txt", std::ios::binary);
         for (std::string line; recents.size() < RecentLimit && std::getline(history, line);)
             if (!line.empty()) recents.emplace_back(wide(line));
@@ -152,15 +172,49 @@ struct App {
     }
 
     void showInfo() {
-        const std::wstring description = L"StepViewer " STEPVIEWER_VERSION L"\n"
+        std::wstring description = L"StepViewer " STEPVIEWER_VERSION L"\n"
             L"SolidCore 1.0.1（SolidCraft v0.60.1 のソース）\n"
             L"SolidCore: Apache-2.0\n"
-            L"SolidCraft: MIT OR Apache-2.0\n\n"
-            L"配布物のライセンス・帰属表示を開きますか？";
-        if (MessageBoxW(window, description.c_str(), L"Info", MB_YESNO | MB_ICONINFORMATION) == IDYES) {
-            const auto licenses = package / L"Licenses";
-            ShellExecuteW(window, L"open", licenses.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+            L"SolidCraft: MIT OR Apache-2.0\n\n";
+        auto licenses = package / L"Licenses";
+        if (family.empty()) {
+            description += L"配布物のライセンス・帰属表示を開きますか？";
+            if (MessageBoxW(window, description.c_str(), L"Info", MB_YESNO | MB_ICONINFORMATION) != IDYES) return;
+        } else {
+            constexpr int editSettings = 101, openLicenses = 102;
+            const TASKDIALOG_BUTTON options[] = {
+                {editSettings, L"Settings.md をメモ帳で編集"},
+                {openLicenses, L"ライセンス・帰属表示を開く"}
+            };
+            TASKDIALOGCONFIG info{sizeof info};
+            info.hwndParent = window;
+            info.dwFlags = TDF_USE_COMMAND_LINKS | TDF_ALLOW_DIALOG_CANCELLATION;
+            info.dwCommonButtons = TDCBF_CLOSE_BUTTON;
+            info.pszWindowTitle = L"Info";
+            info.pszContent = description.c_str();
+            info.cButtons = static_cast<UINT>(std::size(options));
+            info.pButtons = options;
+            int choice = 0;
+            if (FAILED(TaskDialogIndirect(&info, &choice, nullptr, nullptr))) {
+                MessageBoxW(window, description.c_str(), L"Info", MB_OK);
+                return;
+            }
+            if (choice == editSettings) {
+                wchar_t system[MAX_PATH]{};
+                const auto n = GetSystemDirectoryW(system, MAX_PATH);
+                const auto file = L"\"" + settingsFile.wstring() + L"\"";
+                if (!n || n >= MAX_PATH || reinterpret_cast<INT_PTR>(ShellExecuteW(window, L"open",
+                        (fs::path(system) / L"notepad.exe").c_str(), file.c_str(), nullptr, SW_SHOWNORMAL)) <= 32)
+                    MessageBoxW(window, settingsFile.c_str(), L"設定ファイルを開けませんでした", MB_OK | MB_ICONWARNING);
+                return;
+            }
+            if (choice != openLicenses) return;
+            std::error_code error;
+            const auto accessible = state / L"Licenses";
+            fs::copy(licenses, accessible, fs::copy_options::recursive | fs::copy_options::overwrite_existing, error);
+            if (!error) licenses = accessible;
         }
+        ShellExecuteW(window, L"open", licenses.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
     }
 
     void queue(fs::path file) {
@@ -296,7 +350,7 @@ LRESULT CALLBACK procedure(HWND window, UINT msg, WPARAM wParam, LPARAM lParam) 
             app->start();
             return 0;
         case WM_ACTIVATE:
-            if (LOWORD(wParam) != WA_INACTIVE) app->settings = readSettings(app->package / L"Settings.md");
+            if (LOWORD(wParam) != WA_INACTIVE) app->settings = readSettings(app->settingsFile);
             break;
         case WM_DROPFILES: app->drop(reinterpret_cast<HDROP>(wParam)); return 0;
         case PrepareRender:
@@ -351,7 +405,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     type.style = CS_OWNDC;
     type.lpfnWndProc = procedure;
     type.hInstance = instance;
-    type.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+    type.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(101));
     type.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     type.lpszClassName = L"NativeSolidCoreStepViewer";
     if (!RegisterClassW(&type)) return 1;
