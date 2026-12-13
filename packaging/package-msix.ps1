@@ -40,6 +40,7 @@ $files = @(
     '[Files]'
     """$work\AppxManifest.xml"" ""AppxManifest.xml"""
     """$root\Settings.md"" ""Settings.md"""
+    """$root\PRIVACY.md"" ""Licenses\PRIVACY.md"""
     foreach ($file in 'StepViewer.exe', 'SolidCoreLoader.exe', 'vcruntime140.dll') {
         """$dist\$file"" ""$file"""
     }
@@ -51,7 +52,8 @@ $files = @(
     }
 )
 $files | Set-Content -LiteralPath "$work/files.txt" -Encoding Unicode
-$output = Join-Path $folder "StepViewer-$kind-$msixVersion-x64.msix"
-& $makeAppx.FullName pack /o /f "$work/files.txt" /p $output
+$stamp = [datetime]::UtcNow.ToString('yyyyMMdd-HHmmssfff')
+$output = Join-Path $folder "StepViewer-$kind-$msixVersion-x64-$stamp.msix"
+& $makeAppx.FullName pack /no /f "$work/files.txt" /p $output
 if ($LASTEXITCODE -ne 0) { throw 'MSIX packaging failed.' }
 Get-FileHash -LiteralPath $output -Algorithm SHA256

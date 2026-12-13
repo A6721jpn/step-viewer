@@ -184,7 +184,7 @@ struct App {
             constexpr int editSettings = 101, openLicenses = 102;
             const TASKDIALOG_BUTTON options[] = {
                 {editSettings, L"Settings.md をメモ帳で編集"},
-                {openLicenses, L"ライセンス・帰属表示を開く"}
+                {openLicenses, L"ライセンスとプライバシーポリシーを開く"}
             };
             TASKDIALOGCONFIG info{sizeof info};
             info.hwndParent = window;

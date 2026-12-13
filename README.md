@@ -2,7 +2,7 @@
 
 Windows x64 用の STEP ビュワーです。部品やアセンブリの STEP ファイルをローカルで開き、回転、移動、拡大縮小できます。編集や保存の機能はありません。
 
-[公開済みの V0.1](https://github.com/A6721jpn/step-viewer/releases/tag/V0.1) · [操作の設定](Settings.md) · [ビルドと配布](BUILD.md)
+[公開済みの V0.1](https://github.com/A6721jpn/step-viewer/releases/tag/V0.1) · [操作の設定](Settings.md) · [ビルドと配布](BUILD.md) · [プライバシーポリシー](PRIVACY.md)
 
 ## Microsoft Store 版
 
