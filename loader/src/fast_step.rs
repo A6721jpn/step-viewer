@@ -3514,7 +3514,8 @@ pub fn display_mesh(bytes: &[u8]) -> FastResult<Vec<DisplayPart>> {
                 let mesh = build_body(&scan, part.units, &part.faces)
                     .and_then(|body| tessellate(&body))
                     .or_else(|err| {
-                        if !scan.needs_layout {
+                        // A lone solid can have multiple unit contexts without being an assembly.
+                        if scan.solids.len() == 1 && part.placements.len() == 1 {
                             return Err(err);
                         }
                         // Isolate a difficult component instead of repeating the other
