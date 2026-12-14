@@ -59,7 +59,8 @@ jobs:
       - name: Package the isolated preview
         shell: pwsh
         run: ./packaging/package-msix.ps1 -Preview
-      - name: Install the preview, open a STEP sample and uninstall
+      - name: Install, drop a STEP, check visible geometry and uninstall
+        timeout-minutes: 3
         shell: powershell
         run: ./packaging/test-msix.ps1
       - name: Prepare a Partner Center upload when a name has been reserved
