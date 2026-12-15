@@ -316,7 +316,7 @@ struct App {
         position = point;
         switch (gesture(settings, keys & MK_CONTROL, keys & MK_SHIFT)) {
             case Gesture::Orbit:
-                view.yaw = std::remainder(view.yaw + .52 * dx, 360.0);
+                view.yaw = std::remainder(view.yaw - .52 * dx, 360.0);
                 view.pitch = std::remainder(view.pitch + .52 * dy, 360.0);
                 break;
             case Gesture::Pan: {
